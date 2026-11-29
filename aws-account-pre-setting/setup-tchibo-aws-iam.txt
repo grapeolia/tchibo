@@ -1,0 +1,67 @@
+1. create one customer-managed policy, for example: BonaquaEKSFullAccess
+
+BonaquaEKSFullAccess
+
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "BonaquaEKSFullAccess",
+            "Effect": "Allow",
+            "Action": "eks:*",
+            "Resource": "*"
+        }
+    ]
+}
+2. Create an AWS IAM role: "BonaquaGitLabTerraformRole"
+3. The trust policy should restrict access to your GitLab project.
+
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::123456789012:oidc-provider/gitlab.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "gitlab.com:aud": "sts.amazonaws.com"
+        },
+        "StringLike": {
+          "gitlab.com:sub": "project_path:grapeolia/bonaqua:ref_type:branch:ref:*"
+        }
+      }
+    }
+  ]
+}
+
+4. Give the role AWS permissions
+
+GitLabTerraformRole
+       │
+       ├── AmazonSSMFullAccess
+       ├── AmazonVPCFullAccess
+       ├── AutoScalingFullAccess
+       ├── ElasticLoadBalancingFullAccess
+       ├── IAMFullAccess
+       ├── AmazonEC2FullAccess
+       ├── !!! BonaquaEKSFullAccess
+       └── other services used by your Terraform
+
+       
+5. IAM -> Identity Providers -> Add provider
+    
+    Select OpenID Connect — not SAML.
+    
+    Provider URL:
+    https://gitlab.com
+
+    Audience:
+    sts.amazonaws.com
+
+6. Add Olha Kyryliuk -> bonaqua -> CI/CD Settings -> Variables
+
+  AWS_ROLE_ARN
+  Masked, NOT PROTECTED
