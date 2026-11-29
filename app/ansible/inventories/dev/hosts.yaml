@@ -1,0 +1,8 @@
+---
+all:
+  children:
+    app_servers:
+      hosts:
+        vm-3-for-students-ansible-docker:
+          ansible_host: 127.0.0.1
+          ansible_port: 2223

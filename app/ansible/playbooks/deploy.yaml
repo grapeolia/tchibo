@@ -1,0 +1,46 @@
+---
+# This playbook deploys the app code to the VM and builds a Docker image.
+- name: Deploy application and build Docker image
+  hosts: app_servers
+  become: true
+
+  tasks:
+    # Install Git so the VM can clone/pull the public repository.
+    - name: Install Git packages
+      ansible.builtin.apt:
+        name: "{{ git_packages }}"
+        state: present
+        update_cache: true
+
+    # Clone the repo if missing, or update it if it already exists.
+    - name: Clone or update application repository
+      ansible.builtin.git:
+        repo: "{{ app_repo_url }}"
+        dest: "{{ app_dir }}"
+        version: "{{ app_branch }}"
+        update: true
+        force: true
+
+    # Build Docker image from the repository directory.
+    - name: Build application Docker image
+      ansible.builtin.command:
+        cmd: "docker build -t {{ app_image_name }} ."
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+
+    # Remove old container if it exists, so we can recreate it from the new image.
+    - name: Remove existing application container
+      ansible.builtin.command: "docker rm -f {{ app_container_name }}"
+      failed_when: false
+      changed_when: true
+
+    # Run the application container from the freshly built image.
+    - name: Run application Docker container
+      ansible.builtin.command: >
+        docker run -d
+        --name {{ app_container_name }}
+        --restart unless-stopped
+        -p {{ app_host_port }}:{{ app_container_port }}
+        {{ app_image_name }}
+      changed_when: true

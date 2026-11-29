@@ -1,0 +1,48 @@
+# Git
+.git
+.gitignore
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Testing / cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# IDE / OS files
+.vscode/
+.idea/
+.DS_Store
+
+# Vagrant / VM files
+vm/.vagrant/
+.vagrant/
+
+# Ansible local/dev files
+*.retry
+
+# Documentation / screenshots are not needed inside Docker image
+README.md
+screenshots/
+*.png
+*.jpg
+*.jpeg
+
+# Docker local files
+docker-compose.override.yml

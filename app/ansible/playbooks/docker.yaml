@@ -1,0 +1,37 @@
+---
+# This playbook prepares the target VM to run Docker containers.
+- name: Install Docker and configure user permissions
+  hosts: app_servers
+  become: true
+
+  tasks:
+    # Install Docker Engine and Docker Compose plugin from Ubuntu packages.
+    - name: Install Docker packages
+      ansible.builtin.apt:
+        name: "{{ docker_packages }}"
+        state: present
+        update_cache: true
+
+    # Make sure Docker starts now and also after VM reboot.
+    - name: Ensure Docker service is running and enabled
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    # Add the SSH user to the docker group so Docker can be used without sudo.
+    - name: Add SSH user to docker group
+      ansible.builtin.user:
+        name: "{{ ansible_user }}"
+        groups: docker
+        append: true
+
+    # Reconnect so the new docker group membership is applied immediately.
+    - name: Reset connection to apply docker group membership
+      ansible.builtin.meta: reset_connection
+
+    # Verify that the SSH user can run Docker commands without sudo.
+    - name: Verify Docker works without sudo
+      ansible.builtin.command: docker ps
+      become: false
+      changed_when: false

@@ -1,0 +1,19 @@
+---
+ansible_user: vagrant
+
+docker_packages:
+  - docker.io
+  - docker-compose-v2
+
+app_name: students-ansible-docker
+app_repo_url: "https://gitlab.com/grapeolia/students-flask.git"
+app_branch: main
+app_dir: "/opt/{{ app_name }}"
+app_image_name: "{{ app_name }}:latest"
+
+git_packages:
+  - git
+
+app_container_name: "{{ app_name }}"
+app_container_port: 8000
+app_host_port: 8002

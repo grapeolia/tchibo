@@ -1,0 +1,4 @@
+vm/.vagrant/
+.vagrant/
+.venv/
+venv/
