@@ -1,1 +1,35 @@
 .vscode
+
+# Editor / OS
+.vscode/
+bonaqua.code-workspace
+.DS_Store
+
+# Terraform working directories
+**/.terraform/**
+
+# Terraform state
+*.tfstate
+*.tfstate.*
+
+# Terraform plans
+*.tfplan
+*.terraform.lock.hcl
+
+# Terraform variables / secrets
+*.tfvars
+*.tfvars.json
+
+# Terraform crash logs
+crash.log
+crash.*.log
+
+# Docker
+.docker/
+docker-compose.override.yml
+compose.override.yml
+
+# Environment / secrets commonly used by Docker Compose
+.env
+.env.*
+!.env.example
