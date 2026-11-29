@@ -3,15 +3,19 @@ set -euo pipefail
 
 role_name="TchiboGitHubTerraformRole"
 policy_name="TchiboEKSFullAccess"
-state_policy_name="TchiboTerraformNetworkDevStateAccess"
+state_policy_name="TchiboTerraformStateBucketAccess"
 oidc_host="token.actions.githubusercontent.com"
 github_subject="repo:grapeolia@98215659/tchibo@1476747363:ref:refs/heads/*"
+state_bucket_arn="arn:aws:s3:::tchibo-terraform-712589719239-eu-central-1"
 
 account_id=$(aws sts get-caller-identity --query Account --output text)
+if [[ "$account_id" != "712589719239" ]]; then
+  printf 'Expected AWS account 712589719239, but logged in to %s.\n' "$account_id" >&2
+  exit 1
+fi
+
 provider_arn="arn:aws:iam::${account_id}:oidc-provider/${oidc_host}"
 policy_arn="arn:aws:iam::${account_id}:policy/${policy_name}"
-state_bucket_arn="arn:aws:s3:::tchibo-terraform-712589719239-eu-central-1"
-state_object_arn="${state_bucket_arn}/tf-state-tchibo/network/dev/terraform.tfstate"
 
 # Treat only NoSuchEntity as missing. Stop on other AWS errors.
 iam_exists() {
@@ -50,19 +54,23 @@ fi
 
 # 3. Create the role and trust all branches in grapeolia/tchibo.
 if ! iam_exists get-role --role-name "$role_name"; then
+  trust_policy=$(cat <<JSON
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": { "Federated": "$provider_arn" },
+    "Action": "sts:AssumeRoleWithWebIdentity",
+    "Condition": {
+      "StringEquals": { "$oidc_host:aud": "sts.amazonaws.com" },
+      "StringLike": { "$oidc_host:sub": "$github_subject" }
+    }
+  }]
+}
+JSON
+)
   aws iam create-role --role-name "$role_name" \
-    --assume-role-policy-document "{
-      \"Version\": \"2012-10-17\",
-      \"Statement\": [{
-        \"Effect\": \"Allow\",
-        \"Principal\": { \"Federated\": \"$provider_arn\" },
-        \"Action\": \"sts:AssumeRoleWithWebIdentity\",
-        \"Condition\": {
-          \"StringEquals\": { \"$oidc_host:aud\": \"sts.amazonaws.com\" },
-          \"StringLike\": { \"$oidc_host:sub\": \"$github_subject\" }
-        }
-      }]
-    }" >/dev/null
+    --assume-role-policy-document "$trust_policy" >/dev/null
   aws iam wait role-exists --role-name "$role_name"
 fi
 
@@ -84,29 +92,20 @@ for arn in \
   fi
 done
 
-# 5. Grant access to the dev network state and lock file.
+# 5. Grant full S3 access to the Terraform bucket and its objects.
 if ! iam_exists get-role-policy \
   --role-name "$role_name" --policy-name "$state_policy_name"; then
   state_policy=$(cat <<JSON
 {
   "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Action": "s3:ListBucket",
-      "Resource": "$state_bucket_arn"
-    },
-    {
-      "Effect": "Allow",
-      "Action": ["s3:GetObject", "s3:PutObject"],
-      "Resource": "$state_object_arn"
-    },
-    {
-      "Effect": "Allow",
-      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
-      "Resource": "${state_object_arn}.tflock"
-    }
-  ]
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": "s3:*",
+    "Resource": [
+      "$state_bucket_arn",
+      "$state_bucket_arn/*"
+    ]
+  }]
 }
 JSON
 )
