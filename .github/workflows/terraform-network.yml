@@ -1,0 +1,65 @@
+name: Terraform Network
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Terraform environment
+        type: choice
+        options: [dev, prod]
+        default: dev
+      action:
+        description: Terraform action
+        type: choice
+        options: [plan, deploy, destroy]
+        default: plan
+
+jobs:
+  network:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      TF_VAR_env: ${{ inputs.environment }}
+      TF_VAR_aws_region: eu-central-1
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.TF_VAR_aws_region }}
+
+      - name: Run Terraform
+        working-directory: terraform/terraform_network/environments/${{ inputs.environment }}
+        env:
+          TF_ACTION: ${{ inputs.action }}
+        run: |
+          terraform init -input=false
+
+          case "$TF_ACTION" in
+            plan)
+              terraform plan -input=false
+              ;;
+            deploy)
+              terraform plan -input=false -out=tfplan
+              terraform apply -input=false tfplan
+              ;;
+            destroy)
+              terraform plan -input=false -destroy -out=tfplan
+              terraform apply -input=false tfplan
+              ;;
+            *)
+              echo "Unknown Terraform action: $TF_ACTION" >&2
+              exit 1
+              ;;
+          esac
