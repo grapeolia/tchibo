@@ -1,7 +1,8 @@
 locals {
   name_suffix                    = "tf-${var.env}"
   public_subnet_assign_public_ip = true
-  cluster_name                   = "tchibo-vpc-${local.name_suffix}"
+  vpc_name                       = "tchibo-vpc-${local.name_suffix}"
+  cluster_name                   = "tchibo-cluster-${local.name_suffix}"
   vpc_cidr                       = data.aws_ssm_parameter.vpc_cidr.value
   subnets_cidr                   = jsondecode(data.aws_ssm_parameter.subnets_cidr.value)
 }
@@ -14,7 +15,7 @@ resource "aws_vpc" "this" {
   enable_dns_hostnames = true
 
   tags = {
-    "Name" = local.cluster_name
+    "Name" = local.vpc_name
   }
 }
 
@@ -147,13 +148,13 @@ resource "aws_route_table_association" "private_b" {
 }
 
 resource "aws_ssm_parameter" "vpc_id" {
-  name  = "/tchibo/${var.env}/${local.cluster_name}/network/vpc_id"
+  name  = "/tchibo/${var.env}/network/vpc_id"
   type  = "String"
   value = aws_vpc.this.id
 }
 
 resource "aws_ssm_parameter" "private_subnet_ids" {
-  name = "/tchibo/${var.env}/${local.cluster_name}/network/private_subnet_ids"
+  name = "/tchibo/${var.env}/network/private_subnet_ids"
   type = "String"
 
   value = jsonencode([
