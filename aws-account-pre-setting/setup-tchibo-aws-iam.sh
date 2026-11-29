@@ -4,6 +4,8 @@ set -euo pipefail
 role_name="TchiboGitHubTerraformRole"
 policy_name="TchiboEKSFullAccess"
 oidc_host="token.actions.githubusercontent.com"
+github_subject="repo:grapeolia@98215659/tchibo@1476747363:ref:refs/heads/*"
+
 account_id=$(aws sts get-caller-identity --query Account --output text)
 provider_arn="arn:aws:iam::${account_id}:oidc-provider/${oidc_host}"
 policy_arn="arn:aws:iam::${account_id}:policy/${policy_name}"
@@ -54,7 +56,7 @@ if ! iam_exists get-role --role-name "$role_name"; then
         \"Action\": \"sts:AssumeRoleWithWebIdentity\",
         \"Condition\": {
           \"StringEquals\": { \"$oidc_host:aud\": \"sts.amazonaws.com\" },
-          \"StringLike\": { \"$oidc_host:sub\": \"repo:grapeolia/tchibo:ref:refs/heads/*\" }
+          \"StringLike\": { \"$oidc_host:sub\": \"$github_subject\" }
         }
       }]
     }" >/dev/null
