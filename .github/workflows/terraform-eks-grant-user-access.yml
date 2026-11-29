@@ -1,0 +1,79 @@
+name: Terraform EKS Grant User Access
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Terraform environment
+        type: choice
+        options: [dev, prod]
+        default: dev
+      action:
+        description: Terraform action
+        type: choice
+        options: [plan, deploy, destroy]
+        default: plan
+      username:
+        description: IAM username
+        type: string
+        required: true
+        default: grapeolia.admin
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  grant-user-access:
+    runs-on: ubuntu-latest
+
+    env:
+      TF_VAR_env: ${{ inputs.environment }}
+      TF_VAR_aws_region: eu-central-1
+      TF_VAR_username: ${{ inputs.username }}
+      TF_INPUT: "false"
+
+    steps:
+      - name: Check username
+        run: |
+          if [[ -z "${TF_VAR_username//[[:space:]]/}" ]]; then
+            echo "::error::IAM username is required."
+            exit 1
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.TF_VAR_aws_region }}
+
+      - name: Run Terraform
+        working-directory: terraform/terraform_eks_grant_user_access/environments/${{ inputs.environment }}
+        env:
+          TF_ACTION: ${{ inputs.action }}
+        run: |
+          terraform init
+
+          case "$TF_ACTION" in
+            plan)
+              terraform plan
+              ;;
+            deploy)
+              terraform plan -out=tfplan
+              terraform apply tfplan
+              ;;
+            destroy)
+              terraform plan -destroy -out=tfplan
+              terraform apply tfplan
+              ;;
+            *)
+              echo "Unknown Terraform action: $TF_ACTION" >&2
+              exit 1
+              ;;
+          esac
