@@ -9,9 +9,9 @@ terraform {
   }
 
   backend "s3" {
-    bucket       = "terraform-712589719239-tchibo-eu-central-1"
+    bucket       = "tchibo-terraform-712589719239-eu-central-1"
     region       = "eu-central-1"
-    key          = "tf-state-bonaqua/network/dev/terraform.tfstate"
+    key          = "tf-state-tchibo/network/dev/terraform.tfstate"
     use_lockfile = true
   }
 }
