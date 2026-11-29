@@ -3,12 +3,15 @@ set -euo pipefail
 
 role_name="TchiboGitHubTerraformRole"
 policy_name="TchiboEKSFullAccess"
+state_policy_name="TchiboTerraformNetworkDevStateAccess"
 oidc_host="token.actions.githubusercontent.com"
 github_subject="repo:grapeolia@98215659/tchibo@1476747363:ref:refs/heads/*"
 
 account_id=$(aws sts get-caller-identity --query Account --output text)
 provider_arn="arn:aws:iam::${account_id}:oidc-provider/${oidc_host}"
 policy_arn="arn:aws:iam::${account_id}:policy/${policy_name}"
+state_bucket_arn="arn:aws:s3:::tchibo-terraform-712589719239-eu-central-1"
+state_object_arn="${state_bucket_arn}/tf-state-tchibo/network/dev/terraform.tfstate"
 
 # Treat only NoSuchEntity as missing. Stop on other AWS errors.
 iam_exists() {
@@ -80,6 +83,38 @@ for arn in \
     attached+=$'\n'"$arn"
   fi
 done
+
+# 5. Grant access to the dev network state and lock file.
+if ! iam_exists get-role-policy \
+  --role-name "$role_name" --policy-name "$state_policy_name"; then
+  state_policy=$(cat <<JSON
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "$state_bucket_arn"
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": "$state_object_arn"
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Resource": "${state_object_arn}.tflock"
+    }
+  ]
+}
+JSON
+)
+  aws iam put-role-policy \
+    --role-name "$role_name" \
+    --policy-name "$state_policy_name" \
+    --policy-document "$state_policy"
+fi
 
 role_arn=$(aws iam get-role --role-name "$role_name" --query Role.Arn --output text)
 printf 'GitHub Actions role ARN: %s\n' "$role_arn"
