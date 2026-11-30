@@ -1,0 +1,2 @@
+1. create secrets in github:
+ - 

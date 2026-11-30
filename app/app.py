@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 import csv
 import os
 
@@ -160,6 +160,9 @@ def find_student_by_id(students, student_id):
 
     return None
 
+@app.route("/", methods=["GET"])
+def home():
+    return send_from_directory(os.path.join(BASE_DIR, "html"), "index.html")
 
 @app.route("/students", methods=["GET"])
 def get_students():

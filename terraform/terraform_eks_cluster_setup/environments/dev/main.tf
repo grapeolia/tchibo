@@ -6,8 +6,12 @@ module "eks_ingress" {
   vpc_id       = data.aws_eks_cluster.this.vpc_config[0].vpc_id
 }
 
+module "cert_manager" {
+  source = "../../modules/cert_manager"
+}
 module "argo_cd" {
-  source = "../../modules/argo_cd"
+  source     = "../../modules/argo_cd"
+  depends_on = [module.eks_ingress, module.cert_manager]
 }
 
 module "external_secrets" {

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tchibo Student Management API</title>
+    <style>
+        body {
+            max-width: 42rem;
+            margin: 4rem auto;
+            padding: 0 1.25rem;
+            background: #f5f7fa;
+            color: #172033;
+            font: 1rem/1.6 system-ui, sans-serif;
+        }
+
+        h1 {
+            line-height: 1.2;
+        }
+
+        li {
+            margin-block: 0.4rem;
+        }
+
+        a {
+            color: #174ca0;
+        }
+
+        .success {
+            display: inline-block;
+            padding: 0.4rem 0.75rem;
+            border-radius: 0.375rem;
+            background: #e6f4ea;
+            color: #17643a;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <p class="success">✓ Success · HTTP 200 OK</p>
+        <h1>Student Management API</h1>
+        <p>The API is running. <a href="/students">View all students</a>.</p>
+
+        <h2>Endpoints</h2>
+        <ul>
+            <li><code>GET /students</code> — List all students</li>
+            <li><code>GET /students/&lt;id&gt;</code> — Find a student by ID</li>
+            <li><code>GET /students/last-name/&lt;last_name&gt;</code> — Search by last name</li>
+            <li><code>POST /students</code> — Create a student</li>
+            <li><code>PUT /students/&lt;id&gt;</code> — Update a student</li>
+            <li><code>PATCH /students/&lt;id&gt;</code> — Update a student’s age</li>
+            <li><code>DELETE /students/&lt;id&gt;</code> — Delete a student</li>
+        </ul>
+    </main>
+</body>
+
+</html>

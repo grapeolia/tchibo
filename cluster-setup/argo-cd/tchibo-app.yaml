@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tchibo
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: https://github.com/grapeolia/tchibo.git
+    targetRevision: main
+    path: app/k8s/app
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tchibo-dev
+
+  syncPolicy:
+    automated:
+      enabled: true
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,10 @@
+kubectl get secrets -n argocd
+kubectl get secrets argocd-initial-admin-secret -n argocd
+kubectl get secrets argocd-initial-admin-secret -o yaml -n argocd
+
+```
+data:
+  password: TU5LZ2tSWDBMUjUzVDlLQg==
+```
+echo "TU5LZ2tSWDBMUjUzVDlLQg==" | base64 -d
+MNKgkRX0LR53T9KB%
