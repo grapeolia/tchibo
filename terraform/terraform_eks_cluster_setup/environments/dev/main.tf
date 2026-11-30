@@ -7,15 +7,18 @@ module "eks_ingress" {
 }
 
 module "cert_manager" {
-  source = "../../modules/cert_manager"
-}
-module "argo_cd" {
-  source     = "../../modules/argo_cd"
-  depends_on = [module.eks_ingress, module.cert_manager]
+  source     = "../../modules/cert_manager"
+  depends_on = [module.eks_ingress]
 }
 
 module "external_secrets" {
   source       = "../../modules/external_secrets"
   cluster_name = data.aws_eks_cluster.this.name
   env          = var.env
+  depends_on   = [module.eks_ingress]
+}
+
+module "argo_cd" {
+  source     = "../../modules/argo_cd"
+  depends_on = [module.eks_ingress, module.cert_manager]
 }
