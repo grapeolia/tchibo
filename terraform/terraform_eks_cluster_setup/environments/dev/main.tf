@@ -9,3 +9,7 @@ module "eks_ingress" {
 module "argo_cd" {
   source = "../../modules/argo_cd"
 }
+
+module "external_secrets" {
+  source = "../../modules/external_secrets"
+}
