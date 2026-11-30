@@ -1,0 +1,60 @@
+name: Destroy EKS Cluster and Network
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Terraform environment to destroy
+        type: choice
+        options: [dev, prod]
+        default: dev
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+# Use the same group as the deploy workflow to prevent overlapping runs.
+concurrency:
+  group: terraform-eks-infrastructure-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  TF_INPUT: "false"
+  TF_VAR_env: ${{ inputs.environment }}
+  TF_VAR_aws_region: eu-central-1
+
+jobs:
+  destroy-eks:
+    name: Destroy EKS cluster
+    runs-on: ubuntu-latest
+    env:
+      TF_ROOT: terraform_eks
+    steps: &destroy_steps
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.TF_VAR_aws_region }}
+
+      - name: Destroy Terraform resources
+        shell: bash
+        working-directory: terraform/${{ env.TF_ROOT }}/environments/${{ inputs.environment }}
+        run: |
+          terraform init -input=false
+          terraform plan -input=false -destroy -out=tfplan
+          terraform apply -input=false tfplan
+
+  destroy-network:
+    name: Destroy network
+    needs: destroy-eks
+    runs-on: ubuntu-latest
+    env:
+      TF_ROOT: terraform_network
+    steps: *destroy_steps

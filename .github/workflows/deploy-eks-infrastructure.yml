@@ -1,0 +1,100 @@
+name: Deploy EKS Infrastructure
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Terraform environment
+        type: choice
+        options: [dev, prod]
+        default: dev
+        required: true
+      username:
+        description: IAM username for EKS access
+        type: string
+        default: grapeolia.admin
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: terraform-eks-infrastructure-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  TF_INPUT: "false"
+  TF_VAR_env: ${{ inputs.environment }}
+  TF_VAR_aws_region: eu-central-1
+
+jobs:
+  network:
+    name: Deploy network
+    runs-on: ubuntu-latest
+    env:
+      TF_ROOT: terraform_network
+    steps:
+      - name: Validate IAM username
+        shell: bash
+        env:
+          IAM_USERNAME: ${{ inputs.username }}
+        run: |
+          if [[ ! "$IAM_USERNAME" =~ ^[A-Za-z0-9_+=,.@-]{1,64}$ ]]; then
+            echo "::error::Enter a valid IAM username."
+            exit 1
+          fi
+
+      - &checkout
+        name: Check out repository
+        uses: actions/checkout@v6
+
+      - &setup_terraform
+        name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+
+      - &aws_login
+        name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.TF_VAR_aws_region }}
+
+      - &deploy
+        name: Deploy Terraform configuration
+        shell: bash
+        working-directory: terraform/${{ env.TF_ROOT }}/environments/${{ inputs.environment }}
+        run: |
+          terraform init -input=false
+          terraform plan -input=false -out=tfplan
+          terraform apply -input=false tfplan
+
+  eks:
+    name: Deploy EKS cluster
+    needs: network
+    runs-on: ubuntu-latest
+    env:
+      TF_ROOT: terraform_eks
+    steps: &deploy_steps
+      - *checkout
+      - *setup_terraform
+      - *aws_login
+      - *deploy
+
+  cluster-setup:
+    name: Configure EKS cluster
+    needs: eks
+    runs-on: ubuntu-latest
+    env:
+      TF_ROOT: terraform_eks_cluster_setup
+      TF_VAR_cluster_name: tchibo-cluster
+    steps: *deploy_steps
+
+  grant-user-access:
+    name: Grant EKS user access
+    needs: cluster-setup
+    runs-on: ubuntu-latest
+    env:
+      TF_ROOT: terraform_eks_grant_user_access
+      TF_VAR_username: ${{ inputs.username }}
+    steps: *deploy_steps
