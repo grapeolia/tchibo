@@ -368,21 +368,6 @@ def delete_student(student_id):
         "deleted_student": student
     }), 200
 
-@app.route("/", methods=["GET"])
-def home():
-    return jsonify({
-        "message": "Student Management REST API is running.",
-        "routes": {
-            "get_all_students": "GET /students",
-            "get_student_by_id": "GET /students/<id>",
-            "get_students_by_last_name": "GET /students/last-name/<last_name>",
-            "create_student": "POST /students",
-            "update_student": "PUT /students/<id>",
-            "update_student_age": "PATCH /students/<id>",
-            "delete_student": "DELETE /students/<id>"
-        }
-    }), 200
-
 if __name__ == "__main__":
     ensure_csv_exists()
     app.run(debug=True)
