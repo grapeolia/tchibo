@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-app
+  {{- with .Values.appLabels }}
+  labels:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  replicas: {{ .Values.appReplicas}}
+  selector:
+    {{- with .Values.appLabels }}
+    matchLabels:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+
+  template:
+    metadata:
+      {{- with .Values.appLabels }}
+      labels:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      imagePullSecrets:
+        - name: dockerhub-pull-secret
+      containers:
+        - name: tchibo
+          image: {{ .Values.appImage }}
+          env:
+            - name: STOVE
+              valueFrom:
+                configMapKeyRef: 
+                  name: config-map-tchibo
+                  key: STOVE
+          ports:
+            - name: http
+              containerPort: {{ .Values.appContainerPort }}

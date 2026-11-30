@@ -1,0 +1,15 @@
+configMapApp:
+  STOVE: "ignis"
+
+appLabels:
+  app: tchibo
+
+appReplicas: "1"
+appImage: "grapeolia/tchibo:v2"
+appContainerPort: "8080"
+
+servicePort: "8080"
+
+ingressClassName: nginx
+
+appHost: "tchibo.local"
