@@ -15,5 +15,7 @@ module "argo_cd" {
 }
 
 module "external_secrets" {
-  source = "../../modules/external_secrets"
+  source       = "../../modules/external_secrets"
+  cluster_name = data.aws_eks_cluster.this.name
+  env          = var.env
 }

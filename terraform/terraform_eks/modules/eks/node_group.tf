@@ -44,6 +44,7 @@ resource "aws_eks_addon" "managed_nodes" {
     "kube-proxy",
     "coredns",
     "eks-pod-identity-agent",
+    "metrics-server",
   ])
 
   cluster_name = aws_eks_cluster.this.name
