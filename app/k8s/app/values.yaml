@@ -5,7 +5,7 @@ appLabels:
   app: tchibo
 
 appReplicas: "1"
-appImage: "grapeolia/tchibo:v3"
+appImage: "grapeolia/tchibo:v4"
 appContainerPort: "8080"
 
 servicePort: "8080"
