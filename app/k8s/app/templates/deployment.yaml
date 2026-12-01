@@ -32,6 +32,10 @@ spec:
                 configMapKeyRef: 
                   name: config-map-tchibo
                   key: STOVE
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
           ports:
             - name: http
               containerPort: {{ .Values.appContainerPort }}

@@ -1,6 +1,0 @@
----
-# Full VM setup and app deployment.
-# Now your one command is: ansible-playbook ansible/playbooks/site.yaml
-
-- import_playbook: docker.yaml
-- import_playbook: deploy.yaml
