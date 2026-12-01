@@ -55,7 +55,26 @@ jobs:
               terraform plan -input=false -out=tfplan
               terraform apply -input=false tfplan
               ;;
+            # destroy)
+            #   terraform plan -input=false -destroy -out=tfplan
+            #   terraform apply -input=false tfplan
+            #   ;;
             destroy)
+              aws eks update-kubeconfig \
+                --region "$TF_VAR_aws_region" \
+                --name "${TF_VAR_cluster_name}-tf-${TF_VAR_env}"
+
+              crd="$(kubectl get crd externalsecrets.external-secrets.io \
+                --ignore-not-found -o name)"
+
+              if [[ -n "$crd" ]]; then
+                kubectl delete externalsecrets.external-secrets.io external-secret-tchibo \
+                  --namespace tchibo-dev \
+                  --ignore-not-found \
+                  --wait=true \
+                  --timeout=120s
+              fi
+
               terraform plan -input=false -destroy -out=tfplan
               terraform apply -input=false tfplan
               ;;
